@@ -1,0 +1,75 @@
+{
+  "exportedAt": "2026-01-01T18:57:07.844Z",
+  "data": [
+    {
+      "id": "34XfAnk3xRyQIHkfaLCI",
+      "collegeId": "WYD",
+      "createdAt": "2026-01-01T04:17:06.440Z",
+      "name": "GOVERNMENT ENGINEERING COLLEGE WAYANAD",
+      "collegeName": "GOVERNMENT ENGINEERING COLLEGE WAYANAD",
+      "departments": [
+        {
+          "id": "9YTgXlmjGcspM75FT7zi",
+          "name": "IT"
+        },
+        {
+          "id": "ZdxomJW0r2IbOn3i1cqe",
+          "name": "CSE"
+        },
+        {
+          "id": "a1UP16QJbhichDFeRlQa",
+          "createdAt": "2026-01-01T04:17:24.207Z",
+          "departmentName": "COMPUTER SCIENCE",
+          "collegeName": "GOVERNMENT ENGINEERING COLLEGE WAYANAD",
+          "name": "COMPUTER SCIENCE"
+        }
+      ]
+    },
+    {
+      "id": "c1D3WuYZOP2lmk8UI1Mb",
+      "name": "GOVERNMENT ENGINEERING COLLEGE IDUKKI",
+      "collegeName": "GOVERNMENT ENGINEERING COLLEGE IDUKKI",
+      "createdAt": "2025-12-31T19:41:57.769Z",
+      "collegeId": "IDK",
+      "departments": [
+        {
+          "id": "B49Bl2loYSsISyIe7RLF",
+          "name": "COMPUTER SCIENCE",
+          "departmentName": "COMPUTER SCIENCE",
+          "collegeName": "GOVERNMENT ENGINEERING COLLEGE IDUKKI",
+          "createdAt": "2025-12-31T19:42:21.319Z"
+        },
+        {
+          "id": "J9KVTXERn5D4FNSBp7T0",
+          "departmentName": "MECHANICAL ENGINEERING",
+          "collegeName": "GOVERNMENT ENGINEERING COLLEGE IDUKKI",
+          "name": "MECHANICAL ENGINEERING",
+          "createdAt": "2026-01-01T04:17:48.792Z"
+        },
+        {
+          "id": "Pkkqc2tsQ69lNE5cpBvW",
+          "name": "INFORMATION TECHNOLOGY",
+          "collegeName": "GOVERNMENT ENGINEERING COLLEGE IDUKKI",
+          "createdAt": "2025-12-31T19:42:05.445Z",
+          "departmentName": "INFORMATION TECHNOLOGY"
+        }
+      ]
+    },
+    {
+      "id": "nS2dihYF739h67iND5WI",
+      "collegeId": "KKD",
+      "collegeName": "GOVERNMENT ENGINEERING COLLEGE KOZHIKODE",
+      "name": "GOVERNMENT ENGINEERING COLLEGE KOZHIKODE",
+      "createdAt": "2025-12-31T19:42:37.437Z",
+      "departments": [
+        {
+          "id": "xHRqai2SyYkhpZMI2uhB",
+          "departmentName": "CIVIL ENGINEERING",
+          "collegeName": "GOVERNMENT ENGINEERING COLLEGE KOZHIKODE",
+          "name": "CIVIL ENGINEERING",
+          "createdAt": "2025-12-31T19:43:06.376Z"
+        }
+      ]
+    }
+  ]
+}

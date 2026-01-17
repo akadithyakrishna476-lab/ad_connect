@@ -1,0 +1,37 @@
+{
+  "name": "classconnect-admin-dashboard",
+  "version": "1.0.0",
+  "description": "ClassConnect Admin Dashboard for managing colleges, faculty, and academic calendars",
+  "private": true,
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "react-router-dom": "^6.14.0",
+    "firebase": "^10.12.5",
+    "axios": "^1.4.0",
+    "react-scripts": "5.0.1"
+  },
+  "scripts": {
+    "start": "react-scripts start",
+    "migrate:colleges": "node tools/migrateColleges.js",
+    "backup:colleges": "node tools/backupFirestore.js",
+    "build": "react-scripts build",
+    "test": "react-scripts test",
+    "eject": "react-scripts eject"
+  },
+  "eslintConfig": {
+    "extends": "react-app"
+  },
+  "browserslist": {
+    "production": [
+      ">0.2%",
+      "not dead",
+      "not op_mini all"
+    ],
+    "development": [
+      "last 1 chrome version",
+      "last 1 firefox version",
+      "last 1 safari version"
+    ]
+  }
+}
