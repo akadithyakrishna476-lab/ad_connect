@@ -7,6 +7,7 @@ import {
   addDoc,
   getDocs,
   deleteDoc,
+  updateDoc,
   query,
   where
   , serverTimestamp
@@ -157,6 +158,7 @@ export default function CollegeManagement({ user, onLogout }) {
       const docRef = await addDoc(collegesCol, {
         collegeId: idTrim,
         name: nameTrim,
+        isActive: true,
         createdAt: serverTimestamp()
       });
       console.log('College added with auto id:', docRef.id);
@@ -218,7 +220,8 @@ export default function CollegeManagement({ user, onLogout }) {
 
       // add department with the exact required structure
       const deptDocRef = await addDoc(deptsColRef, {
-        name: deptTrim
+        name: deptTrim,
+        isActive: true
       });
       console.log('✅ Department added successfully!');
       console.log('   - Doc ID:', deptDocRef.id);
@@ -249,79 +252,93 @@ export default function CollegeManagement({ user, onLogout }) {
     }
   };
 
-  const handleDeleteCollege = async (id) => {
-    if (window.confirm('Are you sure you want to delete this college?')) {
+  const handleToggleCollege = async (id, currentStatus) => {
+    const action = currentStatus ? 'disable' : 'enable';
+    let confirmMsg = currentStatus 
+      ? 'Are you sure you want to disable this college? It will be hidden from faculty dropdowns.'
+      : 'Are you sure you want to enable this college?';
+    
+    // Add additional warning when disabling
+    if (currentStatus) {
+      confirmMsg += '\n\nAll departments under this college will also be disabled.';
+    }
+    
+    if (window.confirm(confirmMsg)) {
       try {
-        console.log('═══════════════════════════════════════════════════');
-        console.log('🔍 [handleDeleteCollege] DELETING COLLEGE');
-        console.log('═══════════════════════════════════════════════════');
-        console.log('User:', user?.email || 'NO USER ❌');
-        console.log('College ID to delete:', id);
-        
+        console.log(`[handleToggleCollege] ${action} college:`, id);
         const collegeRef = doc(db, 'colleges', id);
-        console.log('College doc path:', collegeRef.path);
+        await updateDoc(collegeRef, {
+          isActive: !currentStatus
+        });
+        console.log(`✅ College ${action}d successfully!`);
         
-        // delete all departments in subcollection first
-        const deptsCol = collection(collegeRef, 'departments');
-        console.log('Departments subcollection path:', deptsCol.path);
-        const deptsSnap = await getDocs(deptsCol);
-        console.log('Found', deptsSnap.size, 'departments to delete');
-        
-        for (const d of deptsSnap.docs) {
-          console.log('  - Deleting department:', d.id);
-          await deleteDoc(d.ref);
+        // CASCADING DISABLE: If disabling the college, also disable all its departments
+        if (currentStatus) {
+          console.log(`[handleToggleCollege] Cascading disable to all departments of college:`, id);
+          
+          // Find all departments belonging to this college
+          const collegeDepts = departments.filter((dept) => dept.collegeId === id);
+          
+          // Disable each department
+          for (const dept of collegeDepts) {
+            try {
+              const deptRef = doc(db, 'colleges', id, 'departments', dept.id);
+              await updateDoc(deptRef, {
+                isActive: false
+              });
+              console.log(`✅ Disabled department:`, dept.id, dept.name);
+            } catch (deptError) {
+              console.error(`⚠️ Error disabling department ${dept.id}:`, deptError);
+            }
+          }
+          
+          console.log(`✅ All departments under college ${id} disabled`);
         }
+        // NOTE: When enabling a college, departments are NOT automatically enabled
+        // Departments must be manually enabled by admin after college is enabled
         
-        // delete the college doc
-        console.log('Deleting college doc:', id);
-        await deleteDoc(collegeRef);
-        console.log('✅ College deleted successfully!');
-        console.log('═══════════════════════════════════════════════════');
-        
-        setMessage('College and its departments deleted successfully!');
+        setMessage(`College ${action}d successfully!${currentStatus ? ' All departments have been disabled.' : ''}`);
         await fetchColleges();
         await fetchDepartments();
       } catch (error) {
-        console.log('═══════════════════════════════════════════════════');
-        console.error('❌ [handleDeleteCollege] ERROR:');
-        console.error('   Code:', error?.code);
-        console.error('   Message:', error?.message);
-        console.error('   Full error:', error);
-        console.log('═══════════════════════════════════════════════════');
-        
+        console.error(`[handleToggleCollege] error:`, error?.code, error?.message, error);
         let userMsg = error?.message || error;
         if (error?.code === 'permission-denied') {
-          userMsg = `Permission denied: Cannot delete colleges.
-        - User: ${user?.email || 'NOT LOGGED IN'}
-        - Rules blocking delete operation
-        - Check Firebase Console → Firestore → Rules`;
+          userMsg = `Permission denied: Cannot ${action} college. Check Firestore security rules.`;
         }
-        setMessage(`Error deleting college: ${userMsg}`);
+        setMessage(`Error ${action}ing college: ${userMsg}`);
       }
     }
   };
 
-  const handleDeleteDepartment = async (deptId, collegeId) => {
-    if (window.confirm('Are you sure you want to delete this department?')) {
+  const handleToggleDepartment = async (deptId, collegeId, currentStatus) => {
+    const action = currentStatus ? 'disable' : 'enable';
+    const confirmMsg = currentStatus 
+      ? 'Are you sure you want to disable this department? It will be hidden from faculty dropdowns.'
+      : 'Are you sure you want to enable this department?';
+    
+    if (window.confirm(confirmMsg)) {
       try {
         if (!collegeId) {
-          setMessage('Cannot delete department: collegeId missing');
-          console.error('[handleDeleteDepartment] collegeId is null or undefined');
+          setMessage(`Cannot ${action} department: collegeId missing`);
+          console.error(`[handleToggleDepartment] collegeId is null or undefined`);
           return;
         }
-        console.log('[handleDeleteDepartment] deleting dept:', deptId, 'under college:', collegeId);
+        console.log(`[handleToggleDepartment] ${action} dept:`, deptId, 'under college:', collegeId);
         const deptRef = doc(db, 'colleges', collegeId, 'departments', deptId);
-        console.log('[handleDeleteDepartment] doc path:', deptRef.path);
-        await deleteDoc(deptRef);
-        setMessage('Department deleted successfully!');
+        await updateDoc(deptRef, {
+          isActive: !currentStatus
+        });
+        console.log(`✅ Department ${action}d successfully!`);
+        setMessage(`Department ${action}d successfully!`);
         await fetchDepartments();
       } catch (error) {
-        console.error('[handleDeleteDepartment] error:', error?.code, error?.message, error);
+        console.error(`[handleToggleDepartment] error:`, error?.code, error?.message, error);
         let userMsg = error?.message || error;
         if (error?.code === 'permission-denied') {
-          userMsg = 'Permission denied: Cannot delete department. Check Firestore security rules.';
+          userMsg = `Permission denied: Cannot ${action} department. Check Firestore security rules.`;
         }
-        setMessage(`Error deleting department: ${userMsg}`);
+        setMessage(`Error ${action}ing department: ${userMsg}`);
       }
     }
   };
@@ -384,7 +401,9 @@ export default function CollegeManagement({ user, onLogout }) {
                   onChange={(e) => setSelectedCollege(e.target.value)}
                 >
                   <option value="">-- Select a College --</option>
-                    {colleges.map((college) => (
+                    {colleges
+                      .filter((college) => college.isActive !== false)
+                      .map((college) => (
                       <option key={college.id} value={college.id}>
                         {college.name}
                       </option>
@@ -417,17 +436,17 @@ export default function CollegeManagement({ user, onLogout }) {
             <table className="table">
               <thead>
                 <tr>
-                      <th>Document ID</th>
                       <th>College ID</th>
                       <th>College Name</th>
                   <th>Created Date</th>
-                  <th>Actions</th>
+                  <th>Status</th>
                 </tr>
               </thead>
               <tbody>
-                {colleges.map((college) => (
+                {colleges.map((college) => {
+                  const isActive = college.isActive !== false;
+                  return (
                   <tr key={college.id}>
-                        <td>{college.id}</td>
                         <td>{college.collegeId || '—'}</td>
                   <td>{college.name}</td>
                   <td>{college.createdAt && typeof college.createdAt.toLocaleDateString === 'function' ? college.createdAt.toLocaleDateString() : '—'}</td>
@@ -435,15 +454,16 @@ export default function CollegeManagement({ user, onLogout }) {
                         <div className="action-buttons">
                           <button
                             type="button"
-                            className="btn btn-danger"
-                            onClick={() => handleDeleteCollege(college.id)}
+                            className={isActive ? 'btn btn-danger' : 'btn btn-success'}
+                            onClick={() => handleToggleCollege(college.id, isActive)}
                           >
-                            Delete
+                            {isActive ? 'Disable' : 'Enable'}
                           </button>
                         </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           )}
@@ -463,12 +483,13 @@ export default function CollegeManagement({ user, onLogout }) {
                   <th>Department Name</th>
                   <th>College</th>
                   <th>Created Date</th>
-                  <th>Actions</th>
+                  <th>Status</th>
                 </tr>
               </thead>
               <tbody>
                 {departments.map((dept) => {
                   const college = colleges.find((c) => c.id === dept.collegeId);
+                  const isActive = dept.isActive !== false;
                   return (
                     <tr key={dept.id}>
                       <td>{dept.name}</td>
@@ -478,10 +499,10 @@ export default function CollegeManagement({ user, onLogout }) {
                         <div className="action-buttons">
                           <button
                             type="button"
-                            className="btn btn-danger"
-                            onClick={() => handleDeleteDepartment(dept.id, dept.collegeId)}
+                            className={isActive ? 'btn btn-danger' : 'btn btn-success'}
+                            onClick={() => handleToggleDepartment(dept.id, dept.collegeId, isActive)}
                           >
-                            Delete
+                            {isActive ? 'Disable' : 'Enable'}
                           </button>
                         </div>
                       </td>
