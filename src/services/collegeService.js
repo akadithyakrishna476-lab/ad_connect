@@ -13,21 +13,23 @@ import { firestore } from '../firebaseApp';
 export const getActiveColleges = async () => {
   try {
     const collegesRef = collection(firestore, 'colleges');
-    
+
     // CRITICAL: Only fetch colleges where isActive === true
     // This ensures disabled colleges NEVER appear in dropdowns
+    // We remove the Firestore-side orderBy here because it filters out 
+    // any document that doesn't have the 'name' field (Firestore requirement).
+    // We'll sort in memory instead to capture legacy 'collegeName' docs.
     const activeQuery = query(
       collegesRef,
-      where('isActive', '==', true),
-      orderBy('name', 'asc')
+      where('isActive', '==', true)
     );
-    
+
     const snapshot = await getDocs(activeQuery);
-    
+
     const colleges = snapshot.docs.map((doc) => {
       const data = doc.data();
       let createdAt = null;
-      
+
       if (data.createdAt) {
         if (typeof data.createdAt.toDate === 'function') {
           createdAt = data.createdAt.toDate();
@@ -37,17 +39,17 @@ export const getActiveColleges = async () => {
           createdAt = new Date(data.createdAt);
         }
       }
-      
+
       return {
         id: doc.id,
-        name: data.name || data.collegeName || '',
+        name: data.name || data.collegeName || doc.id,
         collegeId: data.collegeId || '',
         isActive: data.isActive !== false,
         createdAt,
         ...data
       };
-    });
-    
+    }).sort((a, b) => a.name.localeCompare(b.name));
+
     console.log('[collegeService] Fetched active colleges:', colleges.length);
     return colleges;
   } catch (error) {
@@ -72,14 +74,14 @@ export const getActiveDepartments = async () => {
       collectionGroup(firestore, 'departments'),
       where('isActive', '==', true)
     );
-    
+
     const snapshot = await getDocs(activeQuery);
-    
+
     const departments = snapshot.docs
       .map((doc) => {
         const data = doc.data();
         const collegeId = doc.ref.parent.parent ? doc.ref.parent.parent.id : null;
-        
+
         let createdAt = null;
         if (data.createdAt) {
           if (typeof data.createdAt.toDate === 'function') {
@@ -90,10 +92,10 @@ export const getActiveDepartments = async () => {
             createdAt = new Date(data.createdAt);
           }
         }
-        
+
         return {
           id: doc.id,
-          name: data.name || data.departmentName || '',
+          name: data.name || data.departmentName || doc.id,
           collegeId,
           collegeName: data.collegeName || '',
           isActive: data.isActive !== false,
@@ -102,8 +104,9 @@ export const getActiveDepartments = async () => {
         };
       })
       // Filter out departments whose college is not active
-      .filter((dept) => dept.collegeId && activeCollegeIds.has(dept.collegeId));
-    
+      .filter((dept) => dept.collegeId && activeCollegeIds.has(dept.collegeId))
+      .sort((a, b) => a.name.localeCompare(b.name));
+
     console.log('[collegeService] Fetched active departments:', departments.length);
     return departments;
   } catch (error) {
@@ -119,10 +122,10 @@ export const getActiveDepartments = async () => {
 export const getActiveDepartmentsByCollege = async (collegeId) => {
   try {
     const allActiveDepts = await getActiveDepartments();
-    
+
     // Filter to only departments belonging to the specified college
     const collegeDepts = allActiveDepts.filter(dept => dept.collegeId === collegeId);
-    
+
     console.log(`[collegeService] Fetched active departments for college ${collegeId}:`, collegeDepts.length);
     return collegeDepts;
   } catch (error) {
@@ -140,11 +143,11 @@ export const getAllColleges = async () => {
   try {
     const collegesRef = collection(firestore, 'colleges');
     const snapshot = await getDocs(collegesRef);
-    
+
     const colleges = snapshot.docs.map((doc) => {
       const data = doc.data();
       let createdAt = null;
-      
+
       if (data.createdAt) {
         if (typeof data.createdAt.toDate === 'function') {
           createdAt = data.createdAt.toDate();
@@ -154,7 +157,7 @@ export const getAllColleges = async () => {
           createdAt = new Date(data.createdAt);
         }
       }
-      
+
       return {
         id: doc.id,
         name: data.name || data.collegeName || '',
@@ -164,7 +167,7 @@ export const getAllColleges = async () => {
         ...data
       };
     });
-    
+
     console.log('[collegeService] Fetched all colleges (admin):', colleges.length);
     return colleges;
   } catch (error) {
@@ -181,11 +184,11 @@ export const getAllColleges = async () => {
 export const getAllDepartments = async () => {
   try {
     const snapshot = await getDocs(collectionGroup(firestore, 'departments'));
-    
+
     const departments = snapshot.docs.map((doc) => {
       const data = doc.data();
       const collegeId = doc.ref.parent.parent ? doc.ref.parent.parent.id : null;
-      
+
       let createdAt = null;
       if (data.createdAt) {
         if (typeof data.createdAt.toDate === 'function') {
@@ -196,7 +199,7 @@ export const getAllDepartments = async () => {
           createdAt = new Date(data.createdAt);
         }
       }
-      
+
       return {
         id: doc.id,
         name: data.name || data.departmentName || '',
@@ -207,7 +210,7 @@ export const getAllDepartments = async () => {
         ...data
       };
     });
-    
+
     console.log('[collegeService] Fetched all departments (admin):', departments.length);
     return departments;
   } catch (error) {

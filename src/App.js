@@ -8,6 +8,7 @@ import Dashboard from './pages/Dashboard';
 import CollegeManagement from './pages/CollegeManagement';
 // FacultyManagement removed per request
 import AcademicCalendar from './pages/AcademicCalendar';
+import SchemeSubjectManagement from './pages/SchemeSubjectManagement';
 import './App.css';
 
 const auth = getAuth();
@@ -47,6 +48,7 @@ export default function App() {
             <Route path="/colleges" element={<CollegeManagement user={user} onLogout={handleLogout} />} />
             {/* Faculty management route removed */}
             <Route path="/calendar" element={<AcademicCalendar user={user} onLogout={handleLogout} />} />
+            <Route path="/management" element={<SchemeSubjectManagement user={user} onLogout={handleLogout} />} />
             <Route path="/login" element={<Navigate to="/" />} />
             <Route path="/register" element={<Navigate to="/" />} />
           </>

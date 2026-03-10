@@ -98,6 +98,10 @@ export default function Dashboard({ user, onLogout }) {
               <h4>📅 Academic Calendar</h4>
               <p>Manage institutional academic events</p>
             </a>
+            <a href="/management" className="action-card">
+              <h4>🛠️ Scheme & Subject Management</h4>
+              <p>Manage KTU Schemes and Map Subjects centrally</p>
+            </a>
           </div>
         </div>
 
